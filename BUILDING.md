@@ -31,6 +31,41 @@ This will build and install the version of Qt preferred for Raspberry Pi Imager 
 ./Raspberry_Pi_Imager-*.AppImage
 ```
 
+### Linux (Fedora)
+
+#### Get the code
+
+Clone with full history, not `--depth 1`: the version string comes from
+`git describe --tags`, and the script fetches the vendored dependencies itself.
+
+```sh
+git clone https://github.com/pralad-p/rpi-imager.git
+cd rpi-imager
+git checkout fix/slow-usb-writes-and-stall
+```
+
+#### Quick build with Fedora's own Qt
+
+Fedora's Qt meets the app's 6.9 minimum (Fedora 44 ships 6.11.2), so no Qt
+build is needed. `dpkg` and `dpkg-dev` are required because the script reads
+the Debian packaging metadata even for an AppImage.
+
+```sh
+sudo dnf install git cmake ninja-build gcc-c++ pkgconf-pkg-config perl file xz curl \
+  dpkg dpkg-dev gnutls-devel liburing-devel systemd-devel libatomic \
+  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel qt6-qttools-devel qt6-qtwayland-devel
+./create-appimage.sh --qt-root="$(dirname "$(qmake6 -query QT_HOST_BINS)")"
+./Raspberry_Pi_Imager-*.AppImage
+```
+
+`--qt-root` points the script at the directory whose `bin/qmake` is Qt 6's,
+wherever Fedora puts it. If the AppImage complains about FUSE, run it with
+`--appimage-extract-and-run`.
+
+The AppImage is built against Fedora's glibc, so it runs on that Fedora release
+and newer, not on older distributions. For a portable AppImage use the Debian
+pipeline in [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ### Windows
 
 #### Get dependencies
