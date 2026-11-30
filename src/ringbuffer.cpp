@@ -123,7 +123,7 @@ RingBuffer::Slot* RingBuffer::acquireWriteSlot(int timeoutMs)
                 _producerStallMs += (elapsedMs - cumulativeWaitMs);
                 cumulativeWaitMs = elapsedMs;
 
-                if (_producerStallMs >= STALL_TIMEOUT_MS) {
+                if (_producerStallFatal && _producerStallMs >= STALL_TIMEOUT_MS) {
                     // Stall timeout exceeded - this is a fatal condition
                     _stallTimeoutExceeded = true;
                     _stallType.store(StallType::ProducerStall);

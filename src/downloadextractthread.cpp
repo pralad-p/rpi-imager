@@ -128,7 +128,12 @@ DownloadExtractThread::DownloadExtractThread(const QByteArray &url, const QByteA
     
     // Create zero-copy ring buffer for curl -> libarchive data transfer (compressed data)
     _ringBuffer = std::make_unique<RingBuffer>(inputSlots, actualInputSize, pageSize, _stallTimeoutMs);
-    
+    // The download outrunning the disk is backpressure, not a stall: one 4 MB
+    // compressed slot can expand to hundreds of MB, which a slow card takes
+    // longer than the timeout to write while making steady progress. A disk
+    // that has truly stopped is caught by the write ring buffer's own timeout.
+    _ringBuffer->setProducerStallFatal(false);
+
     // Create ring buffer for decompress -> write path (decompressed data)
     _writeRingBuffer = std::make_shared<RingBuffer>(writeSlots, actualWriteSize, pageSize, _stallTimeoutMs);
     
@@ -188,6 +193,7 @@ void DownloadExtractThread::_onDevicePrepared()
 
     _writeBufferSize = actualWriteSize;
     _ringBuffer = std::make_unique<RingBuffer>(inputSlots, actualInputSize, pageSize, _stallTimeoutMs);
+    _ringBuffer->setProducerStallFatal(false);  // see constructor
     _writeRingBuffer = std::make_shared<RingBuffer>(writeSlots, actualWriteSize, pageSize, _stallTimeoutMs);
 
     qDebug() << "Reallocated ring buffers:"

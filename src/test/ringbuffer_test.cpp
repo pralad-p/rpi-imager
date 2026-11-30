@@ -353,6 +353,32 @@ TEST_CASE("A producer that never gets a slot gives up and says so", "[ringbuffer
     CHECK(rb.getStallType() == RingBuffer::StallType::ProducerStall);
 }
 
+TEST_CASE("A producer held back by a slow consumer is not a stall when told so", "[ringbuffer][stall]") {
+    // The download feeding a slow card: the consumer is busy, not gone, so the
+    // producer outwaiting the timeout must not fail the write.
+    RingBuffer rb(2, 4096, 4096, 300);
+    rb.setProducerStallFatal(false);
+
+    for (int i = 0; i < 2; ++i) {
+        RingBuffer::Slot *slot = rb.acquireWriteSlot(100);
+        REQUIRE(slot != nullptr);
+        rb.commitWriteSlot(slot, 4096);
+    }
+
+    std::thread consumer([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(600));  // 2x the timeout
+        rb.releaseReadSlot(rb.acquireReadSlot(100));
+    });
+
+    RingBuffer::Slot *slot = nullptr;
+    while (!slot && !rb.isStallTimeoutExceeded())
+        slot = rb.acquireWriteSlot(100);  // how _pushQueue polls
+    consumer.join();
+
+    CHECK(slot != nullptr);
+    CHECK_FALSE(rb.isStallTimeoutExceeded());
+}
+
 TEST_CASE("A consumer with nothing to read gives up and says so", "[ringbuffer][stall]") {
     RingBuffer rb(2, 4096, 4096, 300);
 

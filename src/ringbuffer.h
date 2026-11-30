@@ -167,7 +167,15 @@ public:
      * This is set when acquire operations exceed STALL_TIMEOUT_MS cumulative wait time
      */
     bool isStallTimeoutExceeded() const { return _stallTimeoutExceeded; }
-    
+
+    /**
+     * @brief Whether a producer waiting for a free slot can trip the stall timeout.
+     * Off for a buffer whose consumer is itself throttled by a later stage that
+     * has its own stall detection: the producer's wait is then backpressure,
+     * not a stall. Set before use.
+     */
+    void setProducerStallFatal(bool fatal) { _producerStallFatal = fatal; }
+
     /**
      * @brief Get stall type (for error handling)
      * Returns the type of stall that caused the timeout
@@ -266,6 +274,7 @@ private:
     uint32_t STALL_EVENT_THRESHOLD_MS = 50;   // = TimeoutDefaults::kRingBufferStallEventThresholdMs
     uint32_t STALL_TIMEOUT_MS = 90000;        // = TimeoutDefaults::kRingBufferStallTimeoutMs
 
+    bool _producerStallFatal = true;
     uint64_t _producerStallMs = 0;
     uint64_t _consumerStallMs = 0;
 };
