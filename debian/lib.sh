@@ -727,7 +727,8 @@ deploy_lib_search_dirs() {
 	if [ -n "$_triplet" ]; then
 		_dirs="$_dirs /usr/lib/$_triplet /lib/$_triplet"
 	fi
-	printf '%s /usr/lib /lib\n' "$_dirs"
+	# /usr/lib64: Fedora and other non-multiarch distributions.
+	printf '%s /usr/lib /lib /usr/lib64 /lib64\n' "$_dirs"
 }
 
 appimage_deploy_lib_closure() {
