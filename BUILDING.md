@@ -51,18 +51,22 @@ build is needed. `dpkg` and `dpkg-dev` are required because the script reads
 the Debian packaging metadata even for an AppImage.
 
 ```sh
-sudo dnf install git cmake ninja-build gcc-c++ pkgconf-pkg-config perl file xz curl \
+sudo dnf install git cmake ninja-build gcc-c++ pkgconf-pkg-config perl file xz curl patchelf \
   dpkg dpkg-dev gnutls-devel liburing-devel systemd-devel libatomic \
   qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel qt6-qttools-devel qt6-qtwayland-devel
-NO_STRIP=1 ./create-appimage.sh --qt-root="$(dirname "$(qmake6 -query QT_HOST_BINS)")"
+NO_STRIP=1 PATCHELF="$(command -v patchelf)" ./create-appimage.sh --qt-root="$(dirname "$(qmake6 -query QT_HOST_BINS)")"
 ./Raspberry_Pi_Imager-*.AppImage
 ```
 
 `--qt-root` points the script at the directory whose `bin/qmake` is Qt 6's,
 wherever Fedora puts it. `NO_STRIP=1` stops linuxdeploy running its bundled
 `strip`, which is too old for Fedora's libraries and fails on each one with
-`unknown type [0x13] section '.relr.dyn'`. If the AppImage complains about
-FUSE, run it with `--appimage-extract-and-run`.
+`unknown type [0x13] section '.relr.dyn'`. `PATCHELF` makes linuxdeploy use
+Fedora's `patchelf` instead of its bundled 0.15, which corrupts Fedora's
+libraries when it sets their RPATH: it moves `.init` without updating `DT_INIT`,
+so the AppImage crashes with SIGSEGV in `libblkid.so.1` before `main`. If you
+built without it, `rm -rf AppDir-x86_64` before rebuilding. If the AppImage
+complains about FUSE, run it with `--appimage-extract-and-run`.
 
 The AppImage is built against Fedora's glibc, so it runs on that Fedora release
 and newer, not on older distributions. For a portable AppImage use the Debian
