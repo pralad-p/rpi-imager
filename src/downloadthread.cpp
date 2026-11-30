@@ -488,11 +488,14 @@ bool DownloadThread::_openAndPrepareDevice()
         const auto& limits = _file->GetDeviceIOLimits();
         if (_debugAsyncIO && limits.suggested_queue_depth > 0 && !_debugIgnoreDeviceLimits)
         {
-            // Use 3x the device's queue depth for write-ahead latency hiding.
-            // Network downloads feed the write queue in bursts (jitter + decompression),
-            // so we need more headroom than pure sequential I/O to prevent device
-            // starvation during pipeline stalls.  See #1592.
-            int deviceCap = qMax(4, limits.suggested_queue_depth * 3);
+            // Never queue more writes than the device takes. On Linux, io_uring
+            // writes beyond nr_requests are punted to io-wq worker threads, which
+            // race each other and reach the device out of order. Cheap USB flash
+            // collapses on non-sequential writes: measured on a usb-storage stick
+            // (nr_requests=2), 1 MiB O_DIRECT writes ran at 59.6 MB/s at depth 1
+            // and 4.0 MB/s at depth 6, with 97/256 completions out of order.
+            // Burst absorption is the write ring buffer's job, not the device queue's.
+            int deviceCap = limits.suggested_queue_depth;
             if (deviceCap < _debugAsyncQueueDepth)
             {
                 qDebug() << "Capping async queue depth from" << _debugAsyncQueueDepth
