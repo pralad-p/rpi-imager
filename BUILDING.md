@@ -54,13 +54,15 @@ the Debian packaging metadata even for an AppImage.
 sudo dnf install git cmake ninja-build gcc-c++ pkgconf-pkg-config perl file xz curl \
   dpkg dpkg-dev gnutls-devel liburing-devel systemd-devel libatomic \
   qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel qt6-qttools-devel qt6-qtwayland-devel
-./create-appimage.sh --qt-root="$(dirname "$(qmake6 -query QT_HOST_BINS)")"
+NO_STRIP=1 ./create-appimage.sh --qt-root="$(dirname "$(qmake6 -query QT_HOST_BINS)")"
 ./Raspberry_Pi_Imager-*.AppImage
 ```
 
 `--qt-root` points the script at the directory whose `bin/qmake` is Qt 6's,
-wherever Fedora puts it. If the AppImage complains about FUSE, run it with
-`--appimage-extract-and-run`.
+wherever Fedora puts it. `NO_STRIP=1` stops linuxdeploy running its bundled
+`strip`, which is too old for Fedora's libraries and fails on each one with
+`unknown type [0x13] section '.relr.dyn'`. If the AppImage complains about
+FUSE, run it with `--appimage-extract-and-run`.
 
 The AppImage is built against Fedora's glibc, so it runs on that Fedora release
 and newer, not on older distributions. For a portable AppImage use the Debian
